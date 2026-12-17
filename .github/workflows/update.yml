@@ -1,20 +1,25 @@
 name: Mise à jour quotidienne des données
 
-# Quand le workflow se déclenche :
 on:
   schedule:
-    # 21h30 UTC, du lundi au vendredi = ~22h30 heure de Paris (hiver) / ~23h30 (été).
-    # C'est après la clôture des marchés américains toute l'année.
-    - cron: "30 21 * * 1-5"
-  workflow_dispatch: {}   # permet aussi de lancer le calcul à la main depuis l'onglet « Actions »
+    # Du lundi au vendredi à 22h30 UTC (23h30 à Paris l'hiver, 0h30 l'été) :
+    # toujours après la clôture de New York.
+    - cron: "30 22 * * 1-5"
+    # Le lendemain matin à 7h UTC : filet de sécurité, quand toutes les sources
+    # officielles ont publié.
+    - cron: "0 7 * * 2-6"
+  workflow_dispatch: {}   # permet de lancer le calcul à la main depuis l'onglet « Actions »
 
-# Autorise le workflow à écrire (commit) dans le dépôt.
 permissions:
   contents: write
+
+concurrency:
+  group: mise-a-jour
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -24,22 +29,25 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Installer les dépendances
+      - name: Installer le secours Yahoo (yfinance)
         run: pip install -r requirements.txt
 
-      - name: Calculer le score et mettre à jour data/data.json
-        run: python compute.py
+      - name: Vérifier la règle
+        run: python barometre.py --test
 
-      - name: Calculer le tableau de bord et mettre à jour data/dashboard.json
+      - name: Calculer le baromètre
+        run: python barometre.py
+
+      - name: Calculer le tableau de bord
         run: python dashboard.py
 
-      - name: Publier les JSON mis à jour (s'ils ont changé)
+      - name: Publier les données si elles ont changé
         run: |
-          git config user.name "github-actions[bot]"
+          git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/data.json data/dashboard.json
+          git add data/barometre.js data/tableau.js
           if git diff --staged --quiet; then
-            echo "Aucun changement de données aujourd'hui."
+            echo "Aucun changement."
           else
             git commit -m "Mise à jour automatique des données ($(date -u +%Y-%m-%d))"
             git push
