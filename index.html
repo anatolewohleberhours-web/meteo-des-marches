@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Météo des Marchés — Baromètre Risk-On / Risk-Off</title>
-  <meta name="description" content="Tableau de bord des marchés financiers : un baromètre Risk-On / Risk-Off et tous les indicateurs publics qui comptent (actions, taux, macro, volatilité, matières premières, crypto) réunis en un coup d'œil.">
+  <meta name="description" content="Le marché fuit-il le risque ou en prend-il ? 6 signaux vérifiés chaque jour : actions, crypto, taux, dollar, VIX et crédit.">
   <meta name="author" content="Anatole">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,66 +12,98 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/date-fns/3.6.0/cdn.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-adapter-date-fns/3.0.0/chartjs-adapter-date-fns.bundle.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js" defer></script>
+  <!-- Les données sont des fichiers .js : la page s'ouvre par simple double-clic. -->
+  <script src="data/barometre.js" defer></script>
+  <script src="data/tableau.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap">
       <div class="brand"><span class="spark"></span>Météo des Marchés</div>
-      <nav class="nav">
-        <a href="#accueil">Accueil</a>
-        <a href="#tableau">Tableau de bord</a>
-        <a href="#indicateurs">Le score</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#signaux">Les 6 signaux</a>
         <a href="#historique">Historique</a>
+        <a href="#tableau">Tableau de bord</a>
         <a href="#methode">Méthode</a>
         <a href="#apropos">À propos</a>
       </nav>
-      <div class="updated" id="updated"></div>
     </div>
   </header>
 
   <main>
-    <div class="wrap">
-      <div class="banner demo" id="banner-demo" hidden></div>
-      <div class="banner warn" id="banner-warn" hidden></div>
-    </div>
-
-    <!-- ACCUEIL -->
+    <!-- BAROMÈTRE -->
     <section id="accueil" class="hero">
-      <div class="wrap hero-grid">
-        <div class="gauge-card">
-          <div class="gauge" id="gauge"></div>
-        </div>
-        <div class="hero-copy">
-          <span class="eyebrow">Baromètre cross-asset · appétit pour le risque</span>
-          <h1>Le marché est-il en mode peur ou en mode risque ?</h1>
-          <div class="zone-pill" id="zone-pill"></div>
-          <p class="verdict" id="verdict">Chargement…</p>
-          <div class="stat-row">
-            <div class="stat"><div class="k">Variation 1 jour</div><div class="v" id="stat-1d">—</div></div>
-            <div class="stat"><div class="k">Variation 1 semaine</div><div class="v" id="stat-1w">—</div></div>
-            <div class="stat"><div class="k">Dernière mise à jour</div><div class="v" id="stat-maj">—</div></div>
+      <div class="wrap">
+        <div class="banner warn" id="alerte" role="alert" hidden></div>
+        <div class="hero-grid">
+          <div class="gauge-card">
+            <div class="gauge" id="gauge"></div>
+            <div class="gauge-count" id="compte"></div>
+          </div>
+          <div class="hero-copy">
+            <p class="hero-date" id="date-seance"></p>
+            <h1 id="verdict">Chargement…</h1>
+            <p class="verdict" id="phrase"></p>
+            <div class="stress" id="stress" hidden></div>
+            <dl class="stat-row" id="stats"></dl>
+            <p class="confiance" id="confiance"></p>
           </div>
         </div>
       </div>
     </section>
 
-    <hr class="divider">
+    <!-- SIGNAUX -->
+    <section id="signaux">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Les 6 signaux</h2>
+          <p>Le grand chiffre est la variation sur 20 jours de bourse, soit environ un mois. C'est lui qui donne la couleur.</p>
+        </div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </section>
+
+    <!-- HISTORIQUE -->
+    <section id="historique">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Ce que le baromètre aurait dit</h2>
+          <p>La même règle, rejouée chaque jour de bourse depuis 2015 sur les vrais cours.</p>
+        </div>
+        <div class="dash-chips" id="periodes" role="group" aria-label="Période affichée"></div>
+        <div class="panel">
+          <p class="chart-title">S&amp;P 500, avec les périodes de risk-off en rouge</p>
+          <div class="chart-box" id="chart" tabindex="0" role="img" aria-label="Courbe du S&amp;P 500 et état du baromètre. Flèches gauche et droite pour parcourir les jours."></div>
+          <div class="legend">
+            <span><i class="k-line"></i>S&amp;P 500</span>
+            <span><i style="background:var(--off)"></i>Risk-off</span>
+            <span><i style="background:var(--mid)"></i>Mitigé</span>
+            <span><i style="background:var(--on)"></i>Risk-on</span>
+          </div>
+        </div>
+
+        <div class="table-grid">
+          <div>
+            <h3>Dans les vraies crises</h3>
+            <div class="table-wrap"><table id="crises"></table></div>
+          </div>
+          <div>
+            <h3>Les 10 derniers jours de bourse</h3>
+            <div class="table-wrap"><table id="derniers"></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- TABLEAU DE BORD -->
     <section id="tableau">
       <div class="wrap">
         <div class="section-head">
-          <h2>Tableau de bord des marchés</h2>
-          <p>Tous les indicateurs publics qui comptent, réunis en un coup d'œil : actions, taux, macro, volatilité, matières premières et crypto. Mis à jour automatiquement chaque soir.</p>
+          <h2>Tableau de bord</h2>
+          <p>Le contexte autour du baromètre. Le verdict, lui, ne dépend que des 6 signaux.</p>
         </div>
-
         <div class="dash-note" id="dash-note" hidden></div>
-
         <div class="dash-toolbar">
           <div class="dash-search">
             <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3"/></svg>
@@ -79,90 +111,49 @@
           </div>
           <div class="dash-chips" id="dash-chips"></div>
         </div>
-
         <div id="dash-groups"></div>
         <p class="dash-empty" id="dash-empty" hidden>Aucun indicateur ne correspond à ta recherche.</p>
       </div>
     </section>
 
-    <hr class="divider">
-
-    <!-- INDICATEURS (composants du score) -->
-    <section id="indicateurs">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>Le score en détail — les 8 indicateurs</h2>
-          <p>Le baromètre Risk-On / Risk-Off ci-dessus repose sur ces 8 indicateurs cross-asset. Chacun compare deux forces du marché et donne un sous-score de 0 (peur) à 100 (appétit) ; le score global en est la moyenne.</p>
-        </div>
-        <div class="cards" id="cards"></div>
-      </div>
-    </section>
-
-    <hr class="divider">
-
-    <!-- HISTORIQUE -->
-    <section id="historique">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>Historique depuis 2019</h2>
-          <p>Le score au fil du temps. Les bandes colorées marquent les zones, les repères signalent trois épisodes de stress bien connus.</p>
-        </div>
-        <div class="panel">
-          <div class="chart-box"><canvas id="history-chart"></canvas></div>
-          <div class="legend">
-            <span><i style="background:var(--off)"></i>Risk-off (0–35)</span>
-            <span><i style="background:var(--neutral)"></i>Neutre (35–65)</span>
-            <span><i style="background:var(--on)"></i>Risk-on (65–100)</span>
-          </div>
-          <div class="events-row" id="events-row"></div>
-        </div>
-      </div>
-    </section>
-
-    <hr class="divider">
-
     <!-- MÉTHODE -->
     <section id="methode">
       <div class="wrap">
-        <div class="section-head">
-          <h2>Comment le score est calculé</h2>
-          <p>Transparent par principe : voici toute la recette, et ses limites.</p>
-        </div>
+        <div class="section-head"><h2>Comment ça marche</h2></div>
         <div class="prose-grid">
           <div class="prose-card">
-            <h3>La méthode, en clair</h3>
-            <p>Pour chacun des 8 indicateurs, on mesure un <strong>signal d'appétit pour le risque</strong> (par exemple : les actions battent-elles les obligations sur les 20 derniers jours de bourse ?).</p>
-            <p>On le standardise ensuite en <strong>z-score</strong> sur un an glissant — c'est-à-dire : « ce signal est-il élevé ou faible par rapport à son comportement habituel de la dernière année ? »</p>
-            <div class="formula">z = (signal − moyenne 1 an) / écart-type 1 an</div>
-            <p>On borne ce z-score à ±2, on l'oriente (un VIX élevé = peur, donc on l'inverse), puis on le ramène sur une échelle de 0 à 100. Le <strong>score global</strong> est la moyenne des sous-scores disponibles.</p>
+            <h3>La règle</h3>
             <ul>
-              <li><strong>0 – 35</strong> : Risk-off (prudence, fuite vers la sécurité)</li>
-              <li><strong>35 – 65</strong> : Neutre</li>
-              <li><strong>65 – 100</strong> : Risk-on (appétit pour le risque)</li>
+              <li>Chaque signal est <strong>rouge</strong> (peur), <strong>vert</strong> (appétit) ou <strong>gris</strong> (mouvement trop petit pour compter).</li>
+              <li>On fait le solde : signaux verts moins signaux rouges.</li>
+              <li>Solde de −3 ou moins : <strong>risk-off</strong>. Solde de +3 ou plus : <strong>risk-on</strong>. Entre les deux : <strong>mitigé</strong>.</li>
+              <li>Les taux d'État comptent en rouge quand ils baissent, mais jamais en vert quand ils montent : une hausse peut venir de la croissance comme de l'inflation.</li>
             </ul>
           </div>
           <div class="prose-card">
-            <h3>Les limites (à connaître)</h3>
+            <h3>La vérification</h3>
             <ul>
-              <li><strong>Ce n'est pas un conseil d'investissement.</strong> C'est un outil pédagogique qui décrit le climat de marché, pas une recommandation d'achat ou de vente.</li>
-              <li><strong>Source non officielle.</strong> Les données viennent de Yahoo Finance via la librairie <span class="mono">yfinance</span> : pratique et gratuit, mais sans garantie de qualité.</li>
-              <li><strong>La fenêtre de 20 jours est un choix arbitraire.</strong> Elle capte le momentum récent ; une autre fenêtre donnerait un score un peu différent.</li>
-              <li><strong>Un krach « piloté par les taux » peut tromper le baromètre.</strong> En 2022, obligations et yen ont chuté avec les actions au lieu de jouer leur rôle de refuge : le score reste alors seulement modérément risk-off.</li>
+              <li>Chaque chiffre est comparé à une deuxième source, comme le Trésor américain, la Réserve fédérale, la BCE ou Coinbase.</li>
+              <li>S'il manque un signal, ou si deux sources se contredisent, <strong>aucun verdict n'est affiché</strong>.</li>
+              <li>Si seule la deuxième source est en panne, le verdict reste, avec la mention « non confirmé ».</li>
+              <li>Si les données ont plus d'un jour de bourse de retard, le verdict disparaît aussi.</li>
+              <li>Seules les journées terminées comptent, jamais les cours en direct.</li>
             </ul>
+          </div>
+          <div class="prose-card">
+            <h3>Les limites</h3>
+            <ul id="limites"></ul>
           </div>
         </div>
       </div>
     </section>
-
-    <hr class="divider">
 
     <!-- À PROPOS -->
     <section id="apropos">
       <div class="wrap">
         <div class="section-head"><h2>À propos</h2></div>
         <div class="about">
-          <p>Je m'appelle <strong>Anatole</strong>, étudiant entrepreneur passionné par les marchés financiers. J'ai construit Météo des Marchés pour transformer une idée simple — « le marché a-t-il peur ou faim de risque aujourd'hui ? » — en un indicateur transparent, reproductible et expliqué de bout en bout.</p>
-          <p>Le projet est entièrement automatisé et gratuit : un script Python récupère les données chaque soir, recalcule le score et met le site à jour tout seul, sans serveur ni coût.</p>
+          <p>Je m'appelle <strong>Anatole</strong>, étudiant entrepreneur passionné par les marchés financiers. J'ai construit Météo des Marchés pour répondre chaque jour à une question simple : le marché a-t-il peur, ou faim de risque ?</p>
           <div class="links">
             <a class="btn primary" href="https://www.linkedin.com/in/anatole-hours-wohleber" target="_blank" rel="noopener">Mon profil LinkedIn</a>
             <a class="btn" href="https://anatole-point-de-marche.netlify.app" target="_blank" rel="noopener">Mon site de briefings de marché</a>
@@ -174,15 +165,12 @@
 
   <footer>
     <div class="wrap">
-      <div class="disclaimer">⚠ Ceci n'est pas un conseil en investissement.</div>
+      <div class="disclaimer">Ceci n'est pas un conseil en investissement.</div>
       <div class="foot-meta">
-        <span>Météo des Marchés — projet personnel d'Anatole.</span>
-        <span>Données : Yahoo Finance, FRED (Fed de St. Louis) et CoinGecko, à titre indicatif.</span>
-        <span>© <span id="year"></span></span>
+        <span>Données : Yahoo Finance, Cboe, FRED, Trésor américain, BCE, Coinbase, Kraken et CoinGecko, à titre indicatif.</span>
+        <span id="genere"></span>
       </div>
     </div>
   </footer>
-
-  <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 </html>
