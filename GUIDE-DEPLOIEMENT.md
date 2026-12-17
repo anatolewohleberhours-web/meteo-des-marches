@@ -30,7 +30,9 @@ Supprime du dépôt `compute.py`, `data/data.json` et `data/dashboard.json`. Ils
 2. Attends la coche verte.
 3. Ouvre le site : la date de clôture doit être celle du dernier jour de bourse.
 
-Ensuite, tout tourne seul après la clôture de New York, avec un second passage le lendemain matin.
+Ensuite, tout tourne seul. Le robot fait jusqu'à quatre essais entre la clôture de New York et le lendemain matin, car GitHub le lance souvent avec plusieurs heures de retard.
+
+**Quota Netlify :** chaque publication consomme des crédits, partagés entre tous tes sites. Le robot ne publie donc que s'il y a du nouveau, soit environ une fois par jour de bourse. Pour modifier le dépôt sans republier le site, ajoute `[skip netlify]` dans le message du commit.
 
 ## Qui peut voir le site ?
 

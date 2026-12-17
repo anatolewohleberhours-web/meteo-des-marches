@@ -36,7 +36,7 @@ Si c'est seulement la source de vérification qui est en panne, le verdict reste
 
 **Sur ton ordinateur** : double-clique sur `Mettre à jour.command`. Il télécharge les données et ouvre la page. Pour revoir la page sans mettre à jour, double-clique sur `index.html`.
 
-**En ligne** : GitHub Actions relance le calcul deux fois par jour de bourse, et Netlify publie. Voir [GUIDE-DEPLOIEMENT.md](GUIDE-DEPLOIEMENT.md).
+**En ligne** : GitHub Actions fait jusqu'à quatre essais par jour de bourse, après la clôture de New York, et Netlify publie quand il y a du nouveau. Voir [GUIDE-DEPLOIEMENT.md](GUIDE-DEPLOIEMENT.md).
 
 Aucune librairie à installer. `yfinance` ne sert que de secours si Yahoo refuse l'accès direct.
 

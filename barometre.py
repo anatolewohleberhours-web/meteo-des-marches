@@ -28,6 +28,7 @@ un, ou si deux sources se contredisent, le script n'annonce AUCUN verdict.
 Usage :
   python3 barometre.py          # télécharge, calcule, écrit data/barometre.js
   python3 barometre.py --test   # vérifie la logique, sans internet
+  python3 barometre.py --nouveau ancien.js   # dit s'il y a du nouveau à publier
 """
 
 from __future__ import annotations
@@ -382,9 +383,9 @@ def calculer(maintenant: dt.datetime | None = None, ancien: dict | None = None) 
 # ÉCRITURE
 # ---------------------------------------------------------------------------
 
-def lire_ancien() -> dict | None:
+def lire_ancien(chemin: str = SORTIE) -> dict | None:
     try:
-        with open(SORTIE, encoding="utf-8") as fh:
+        with open(chemin, encoding="utf-8") as fh:
             return json.loads(fh.read().removeprefix(PREFIXE).rstrip().rstrip(";"))
     except (OSError, ValueError):
         return None
@@ -397,6 +398,25 @@ def ecrire(res: dict) -> None:
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(PREFIXE + json.dumps(res, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + ";\n")
     os.replace(tmp, SORTIE)
+
+
+def resume(res: dict | None) -> dict | None:
+    """Ce qui compte pour décider de republier : le jour, le verdict, les couleurs
+    et les confirmations. Pas les petites variations d'un cours."""
+    if res is None:
+        return None
+    return dict(seance=res.get("date_seance"), statut=res.get("statut"), etat=res.get("etat"),
+                signaux=[(s["cle"], s["couleur"], s["controle"]["statut"]) for s in res.get("signaux", [])])
+
+
+def a_publier(avant: dict | None, apres: dict | None) -> bool:
+    """Chaque publication consomme du quota Netlify : on ne publie que du nouveau.
+    Un calcul en panne ne remplace jamais un verdict valable du même jour ou plus récent."""
+    if apres is None or resume(avant) == resume(apres):
+        return False
+    if avant and avant.get("statut") == "ok" and apres["statut"] != "ok":
+        return (apres.get("date_seance") or "") > (avant.get("date_seance") or "")
+    return True
 
 
 def tester() -> int:
@@ -437,6 +457,16 @@ def tester() -> int:
         ("2e contrôle utilisé si le 1er est en panne", ctl(panne, lambda: dict(serie)) == "ok"),
         ("contrôle trop vieux = absent", ctl(lambda: {"2026-11-17": 100.0}) == "absent"),
     ]
+    jour = lambda d, st="ok", e="off": dict(date_seance=d, statut=st, etat=e, signaux=[])  # noqa: E731
+    cas += [
+        ("même verdict le même jour = rien à publier", not a_publier(jour("2026-12-16"), jour("2026-12-16"))),
+        ("nouveau jour = à publier", a_publier(jour("2026-12-16"), jour("2026-12-17"))),
+        ("verdict corrigé = à publier", a_publier(jour("2026-12-16"), jour("2026-12-16", e="mixte"))),
+        ("panne le même jour = on garde le verdict valable",
+         not a_publier(jour("2026-12-16"), jour("2026-12-16", "incomplet", None))),
+        ("panne un nouveau jour = à signaler", a_publier(jour("2026-12-16"), jour("2026-12-17", "incomplet", None))),
+        ("premier passage = à publier", a_publier(None, jour("2026-12-16"))),
+    ]
     for nom, ok in cas:
         print(f"  {'ok   ' if ok else 'ÉCHEC'} {nom}")
     rates = sum(not ok for _, ok in cas)
@@ -447,6 +477,10 @@ def tester() -> int:
 def main() -> int:
     if "--test" in sys.argv:
         return tester()
+    if "--nouveau" in sys.argv:
+        oui = a_publier(lire_ancien(sys.argv[-1]), lire_ancien())
+        print("oui" if oui else "non")
+        return 0
     print("Calcul du baromètre…")
     res = calculer(ancien=lire_ancien())
     ecrire(res)
