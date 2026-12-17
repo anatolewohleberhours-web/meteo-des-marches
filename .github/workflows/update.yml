@@ -2,13 +2,14 @@ name: Mise à jour quotidienne des données
 
 on:
   schedule:
-    # Du lundi au vendredi à 22h30 UTC (23h30 à Paris l'hiver, 0h30 l'été) :
-    # toujours après la clôture de New York.
-    - cron: "30 22 * * 1-5"
-    # Le lendemain matin à 7h UTC : filet de sécurité, quand toutes les sources
-    # officielles ont publié.
-    - cron: "0 7 * * 2-6"
-  workflow_dispatch: {}   # permet de lancer le calcul à la main depuis l'onglet « Actions »
+    # GitHub lance souvent ces horaires avec des heures de retard. On en prévoit donc
+    # plusieurs, après la clôture de New York. Seul le premier passage qui trouve du
+    # nouveau publie ; les autres servent de filet de sécurité. Heures en UTC.
+    - cron: "47 21 * * 1-5"
+    - cron: "23 23 * * 1-5"
+    - cron: "11 3 * * 2-6"
+    - cron: "37 6 * * 2-6"
+  workflow_dispatch: {}   # lancement à la main : publie toujours
 
 permissions:
   contents: write
@@ -23,6 +24,8 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Installer Python
         uses: actions/setup-python@v5
@@ -36,12 +39,25 @@ jobs:
         run: python barometre.py --test
 
       - name: Calculer le baromètre
-        run: python barometre.py
+        id: calcul
+        run: |
+          cp data/barometre.js "$RUNNER_TEMP/avant.js" || true
+          python barometre.py
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            publier=oui
+          else
+            publier=$(python barometre.py --nouveau "$RUNNER_TEMP/avant.js")
+          fi
+          echo "Publier : $publier"
+          echo "publier=$publier" >> "$GITHUB_OUTPUT"
 
+      # Chaque publication consomme du quota Netlify : rien de nouveau, rien à publier.
       - name: Calculer le tableau de bord
+        if: steps.calcul.outputs.publier == 'oui'
         run: python dashboard.py
 
-      - name: Publier les données si elles ont changé
+      - name: Publier les données
+        if: steps.calcul.outputs.publier == 'oui'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
