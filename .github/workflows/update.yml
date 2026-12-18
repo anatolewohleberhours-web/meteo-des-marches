@@ -2,13 +2,11 @@ name: Mise à jour quotidienne des données
 
 on:
   schedule:
-    # GitHub lance souvent ces horaires avec des heures de retard. On en prévoit donc
-    # plusieurs, après la clôture de New York. Seul le premier passage qui trouve du
-    # nouveau publie ; les autres servent de filet de sécurité. Heures en UTC.
-    - cron: "47 21 * * 1-5"
-    - cron: "23 23 * * 1-5"
-    - cron: "11 3 * * 2-6"
-    - cron: "37 6 * * 2-6"
+    # GitHub saute beaucoup de passages programmés : avec 4 horaires par jour, il n'en
+    # lançait qu'un, souvent le lendemain. Le robot passe donc toutes les heures. Il ne
+    # publie que s'il trouve une nouvelle clôture (ou un changement) : les autres
+    # passages ne coûtent rien à Netlify. Heures en UTC.
+    - cron: "17 * * * *"
   workflow_dispatch: {}   # lancement à la main : publie toujours
 
 permissions:
